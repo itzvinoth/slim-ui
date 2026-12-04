@@ -1,5 +1,5 @@
 <template>
-	<div class="su-loader">
+	<div class="su-loader" role="status" aria-label="Loading">
 		<span class="dot-spinner"><i></i><i></i><i></i><i></i></span>
 	</div>
 </template>

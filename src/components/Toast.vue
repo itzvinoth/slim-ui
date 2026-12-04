@@ -1,12 +1,15 @@
 <template>
 	<div class="su-toast-groups">
-		<div v-for="o in orientations" :key="o" :class="o" class="su-toast-group">
+		<div v-for="o in orientations" :key="o" :class="o" class="su-toast-group" role="status" aria-live="polite">
 			<transition-group name="toast-list" tag="div">
 				<div v-for="toast in toasts[o]" :key="toast.id" :class="toast.classes"
 					@mouseover="handleToastHover(toast)" @mouseleave="handleToastLeave(toast)">
 					<div :class="['su-toast-icon', 'icon', icons[toast.type]]"></div>
-					<div class="message" v-html="toast.message"></div>
-					<span class="icon icon-times close" v-if="toast.closable" @click="remove(toast.id, toast.orientation)"></span>
+					<!-- HTML messages are opt-in (html: true) to avoid XSS with untrusted text. -->
+					<div class="message" v-if="toast.html" v-html="toast.message"></div>
+					<div class="message" v-else>{{ toast.message }}</div>
+					<button type="button" class="icon icon-times close" v-if="toast.closable" aria-label="Close"
+						@click="remove(toast.id, toast.orientation)"></button>
 				</div>
 			</transition-group>
 		</div>
@@ -49,7 +52,6 @@ export default {
 			// This holds a key for each orientation and the individual
 			// toasts are inserted into those as lists.
 			toasts: {},
-			test: null,
 			types: types,
 			orientations: orientations,
 			icons: icons,
@@ -58,6 +60,7 @@ export default {
 				duration: 3000,
 				class: "info",
 				type: types.INFO,
+				html: false,
 				closable: true,
 				orientation: orientations.TOP_RIGHT
 			}
@@ -75,12 +78,18 @@ export default {
 
 		// Bind the toast event.
 		this.eventBus.$on("su-toast", this.insert)
+
+		// Monotonic counter for toast IDs (non reactive).
+		this.lastId = 0
+	},
+	beforeDestroy () {
+		this.eventBus.$off("su-toast", this.insert)
 	},
 	methods: {
 		// Public handler for showing a toast.
 		insert (toast) {
-			// Assign a random ID to the toast element.
-			let id = "toast-" + Math.floor(Math.random() * 100000)
+			// Assign a unique ID to the toast element.
+			let id = "toast-" + (++this.lastId)
 			let toastClass = toast.class || this.default.class
 			let toastTypeClass = (toast.type || this.default.type).toLowerCase()
 
@@ -111,6 +120,8 @@ export default {
 			for (let item of newToasts[orientation]) {
 				if (item.id !== id) {
 					newItems.push(item)
+				} else if (item.timer) {
+					window.clearTimeout(item.timer)
 				}
 			}
 
@@ -263,6 +274,11 @@ $color-warning: $color-yellow;
 		right: 15px;
 		top: 15px;
 		cursor: pointer;
+		background: none;
+		border: 0;
+		padding: 0;
+		color: inherit;
+		font: inherit;
 	}
 }
 

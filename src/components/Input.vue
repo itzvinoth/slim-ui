@@ -1,23 +1,29 @@
 <template>
 	<div :class="classes">
-		<label v-if="this.staticLabel || this.animate" :class="labelClasses">{{ currentLabel }}</label>
+		<label v-if="staticLabel || animate" :for="id" :class="labelClasses">{{ currentLabel }}</label>
 
-		<input :type="type" v-bind="$props" :placeholder="currentPlaceholder" :aria-label="ariaLabel" :role="role"
-			@focus="onFocus()" @blur="onBlur()" @input="handleInput" :class="spinnerClasses" :value="currentValue" :readonly="readonly" autocorrect="off" autocapitalize="none" :required="required">
+		<input :id="id" :type="type" :name="name" :minlength="minlength" :maxlength="maxlength" :min="min" :max="max" :step="step"
+			:pattern="pattern" :disabled="disabled" :autofocus="autofocus" :title="title"
+			:placeholder="currentPlaceholder" :aria-label="ariaLabel" :role="role"
+			:aria-invalid="hasError ? 'true' : null" :aria-describedby="!noerror && message ? id + '-message' : null"
+			@focus="onFocus" @blur="onBlur" @input="handleInput" :class="spinnerClasses" :value="currentValue" :readonly="readonly" autocorrect="off" autocapitalize="none" :required="required">
+		<!-- checkmark-icon has to be registered by the application. -->
 		<checkmark-icon :class="iconStatusClasses" v-if="hasStatus" width="16" height="16"></checkmark-icon>
 
 		<div>
-			<span class="su-message" v-if="!noError && message">{{ message }}</span>
+			<span class="su-message" :id="id + '-message'" v-if="!noerror && message">{{ message }}</span>
 		</div>
 
 	</div>
 </template>
 
 <script>
+import { uniqueId } from "../utils"
+
 export default {
 	name: "su-input",
 	props: {
-		name: Number,
+		name: String,
 		minlength: Number,
 		maxlength: Number,
 		min: Number,
@@ -27,8 +33,6 @@ export default {
 		disabled: Boolean,
 		readonly: Boolean,
 		autofocus: Boolean,
-		rows: Number,
-		cols: Number,
 		title: String,
 		noerror: Boolean,
 		errormessage: String,
@@ -50,7 +54,7 @@ export default {
 			type: String,
 			default: "text"
 		},
-		required: String,
+		required: [Boolean, String],
 		placeholder: {
 			type: String,
 			default: ""
@@ -65,36 +69,26 @@ export default {
 				return []
 			}
 		},
-		ariaLabel: {
-			type: String,
-			default: ""
-		},
-		role: {
-			type: String,
-			default: ""
-		}
+		// Undefined by default so that empty attributes are not rendered.
+		ariaLabel: String,
+		role: String
 	},
 	data () {
 		return {
+			id: uniqueId("input"),
 			currentValue: this.value,
 			currentLabel: this.label,
 			currentPlaceholder: this.placeholder,
 			labelVisible: false,
 			message: this.errormessage,
-			noError: this.noerror
+			hasError: false
 		}
 	},
 	watch: {
-		value (newVal, oldVal, e) {
-			// console.log(newVal, oldVal, e)
+		value (newVal, oldVal) {
 			if (oldVal !== newVal) {
 				this.currentValue = newVal
 			}
-
-		// 	// Number min / max validation.
-			// if (this.max && newVal > this.max) {
-			// 	this.currentValue = this.max
-			// }
 		},
 		placeholder (newVal, oldVal) {
 			if (oldVal !== newVal) {
@@ -106,8 +100,6 @@ export default {
 				this.currentLabel = newVal
 			}
 		}
-	},
-	created () {
 	},
 	mounted () {
 		this.$nextTick(() => {
@@ -124,7 +116,7 @@ export default {
 		classes () {
 			return {
 				"su-input-group": true,
-				"su-error-state": false,
+				"su-error-state": this.hasError,
 				"su-static-label": this.staticLabel,
 				"disabled": this.disabled
 			}
@@ -178,11 +170,11 @@ export default {
 			this.labelVisible = false
 		},
 		showError (message) {
-			this.classes["su-error-state"] = true
+			this.hasError = true
 			this.message = message
 		},
-		hideError (message) {
-			this.classes["su-error-state"] = false
+		hideError () {
+			this.hasError = false
 			this.message = ""
 		},
 		validate () {

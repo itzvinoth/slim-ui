@@ -1,14 +1,18 @@
 <template>
 	<div class="su-checkbox-group" :class="groupClass">
-        <input :checked="isChecked" :id="id" v-bind="$props" @change="handleInput" :value="currentValue" class="su-checkbox" type="checkbox" :aria-label="ariaLabel" :role="role">
-        <label :for="id" class="su-checkbox-label">
+		<input :checked="isChecked" :id="id" :name="name" :tabindex="tabindex" :disabled="disabled" :autofocus="autofocus" :title="title"
+			@change="handleInput" :value="currentValue" class="su-checkbox" type="checkbox" :aria-label="ariaLabel" :role="role">
+		<label :for="id" class="su-checkbox-label">
 			<span class="su-checkbox-box"><span class="su-checkbox-tick"></span></span>
-			<span class="su-checkbox-value" v-if="currentLabel" v-html="currentLabel"></span>
+			<!-- Label is rendered as text. Use the default slot for rich (HTML) labels. -->
+			<span class="su-checkbox-value" v-if="label || $slots.default"><slot>{{ label }}</slot></span>
 		</label>
 	</div>
 </template>
 
 <script>
+	import { uniqueId } from "../utils"
+
 	export default {
 		name: "su-checkbox",
 		componentName: "suCheckbox",
@@ -26,59 +30,30 @@
 				type: String,
 				default: ""
 			},
-			ariaLabel: {
-				type: String,
-				default: ""
-			},
-			role: {
-				type: String,
-				default: ""
-			}
+			// Undefined by default so that empty attributes are not rendered.
+			ariaLabel: String,
+			role: String
 		},
 		data () {
 			return {
-				attrs: {},
-				id: "checkbox-0",
-				currentLabel: this.label,
+				id: uniqueId("checkbox"),
 				currentValue: this.value,
-				isChecked: this.checked,
-				isIndeterminate: this.indeterminate
-			}
-		},
-		mounted () {
-			// Vue gives every component a unique id, _uid.
-			this.id = "checkbox-" + this._uid
-
-			if (this.value) {
-				this.isChecked = true
+				isChecked: this.checked || this.value
 			}
 		},
 		computed: {
 			groupClass () {
 				return {
-					"indeterminate": this.isIndeterminate
+					"indeterminate": this.indeterminate
 				}
 			}
 		},
 		watch: {
-			label (newVal, oldVal) {
-				if (oldVal !== newVal) {
-					this.currentLabel = newVal
-				}
-			},
 			value (value) {
+				// Parent already knows the new value (it set it), so don't re-emit "input".
 				this.currentValue = value
+				this.isChecked = value
 				this.$emit("change", value)
-				this.$emit("input", value)
-
-				if (value) {
-					this.isChecked = true
-				} else {
-					this.isChecked = false
-				}
-			},
-			indeterminate (value) {
-				this.isIndeterminate = value
 			}
 		},
 		methods: {

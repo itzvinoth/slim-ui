@@ -1,23 +1,22 @@
 <template>
-  <div id="otp-box" v-on:keyup="queryForKeywords" contenteditable="false" @paste="getPastedValue" :style="`height: ${boxHeight}px`">
-    <input v-for="n in otplength" type="text" placeholder="○" v-model="otpvalues[n-1]" :name="'in'+n" :key="'in'+n" maxlength="1" class="otp-input" :style="`width: ${boxWidth}px`">
+  <div class="otp-box" @keyup="queryForKeywords" :style="`height: ${boxHeight}px`">
+    <input v-for="n in otpLength" type="text" placeholder="○" v-model="otpvalues[n-1]" :name="'in'+n" :key="'in'+n" maxlength="1"
+      inputmode="numeric" autocomplete="one-time-code" :aria-label="'Digit ' + n + ' of ' + otpLength"
+      class="otp-input" :style="`width: ${boxWidth}px`" @keypress="isNumber" @focus="onFocus" @blur="onBlur">
   </div>
 </template>
 
 <script>
-let otpValues = []
-
 export default {
+  name: 'su-otp',
   props: {
     otpLength: {
       type: Number,
-      default: 4,
-      required: true
+      default: 4
     },
     otpValues: {
       type: Array,
-      default: [],
-      required: true
+      default: () => []
     },
     boxWidth: {
       type: Number,
@@ -32,71 +31,49 @@ export default {
   },
   data () {
     return {
-      otplength: this.otpLength,
-      otpvalues: this.otpValues
-    }
-  },
-  mounted () {
-    // create mouseup event for all child input elements...
-    let inputFields = document.querySelectorAll(".otp-input")
-    for (var i=0; i<inputFields.length; i++) {
-      inputFields[i].addEventListener('keypress', this.isNumber)
-      inputFields[i].addEventListener('focus', this.onFocus)
-      inputFields[i].addEventListener('blur', this.onBlur)
+      // Copy so that the parent's array (prop) isn't mutated by v-model.
+      otpvalues: this.otpValues.slice()
     }
   },
   methods: {
     onFocus (evt) {
-      let target = evt.target
-      target.attributes["placeholder"].value = ''
+      evt.target.placeholder = ''
     },
     onBlur (evt) {
-      let target = evt.target
-      target.attributes["placeholder"].value = '○'
-    },
-    getPastedValue (evt) {
-      return false
+      evt.target.placeholder = '○'
     },
     isNumber (evt) {
-      evt = (evt) ? evt : window.event
       var charCode = (evt.which) ? evt.which : evt.keyCode
       if (charCode > 31 && (charCode < 48 || charCode > 57)) {
         evt.preventDefault()
       }
     },
     queryForKeywords (evt) {
-      let target = evt.srcElement
-      let targetValue = target.value
-      let maxLength = parseInt(target.attributes["maxlength"].value)
-      let tl = targetValue.length
+      let target = evt.target
+      if (target.tagName.toLowerCase() !== "input") return
 
-      let inputFields = document.querySelectorAll(".otp-input")
-      for (var i=0; i<inputFields.length; i++) {
-        if (!inputFields[i].value) {
-          otpValues[i] = ""
-        } else {
-          otpValues[i] = inputFields[i].value
-        }
+      let maxLength = parseInt(target.getAttribute("maxlength"))
+      let tl = target.value.length
+
+      // Only look at this instance's inputs.
+      let inputFields = this.$el.querySelectorAll(".otp-input")
+      let otpValues = []
+      for (let i = 0; i < inputFields.length; i++) {
+        otpValues[i] = inputFields[i].value || ""
       }
       this.$emit('update-otp', otpValues)
 
       if (evt.keyCode === 8) {
-        let previous = target
-        while (previous = previous.previousElementSibling) {
-          if (previous.tagName.toLowerCase() === "input") {
-            previous.select()
-            previous.focus()
-            break
-          }
+        let previous = target.previousElementSibling
+        if (previous && previous.tagName.toLowerCase() === "input") {
+          previous.select()
+          previous.focus()
         }
       }
       if (tl >= maxLength) {
-        let next = target
-        while (next = next.nextElementSibling) {
-          if (next.tagName.toLowerCase() === "input") {
-            next.focus()
-            break
-          }
+        let next = target.nextElementSibling
+        if (next && next.tagName.toLowerCase() === "input") {
+          next.focus()
         }
       }
     }
@@ -105,13 +82,13 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-#otp-box .otp-input.su-input-group {
+.otp-box .otp-input.su-input-group {
   display: inline-block;
 }
 .otp-input::placeholder {
   font-size: 12px;
 }
-#otp-box input {
+.otp-box input {
   text-align: center;
   height: 100%;
   box-sizing: border-box;

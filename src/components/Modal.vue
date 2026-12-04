@@ -2,7 +2,7 @@
 	<transition name="modal">
 		<div class="modal-mask">
 			<div class="modal-wrapper">
-				<div class="modal-container">
+				<div class="modal-container" ref="container" role="dialog" aria-modal="true" tabindex="-1">
 					<div class="modal-header">
 						<slot name="header"></slot>
 					</div>
@@ -34,31 +34,41 @@
 				default: 15
 			}
 		},
-		data () {
-			return {
-				keyboardShortcutEvents: [
-					// Close on escape
-					{ keys: ["27"], cb: this.close, stop: true, prevent: true }
-				]
-			}
-		},
 		mounted () {
+			// Element that had focus before the modal opened, restored on close.
+			this.previousFocus = document.activeElement
+
 			this.$nextTick(() => {
 				if (this.closeOnClick) {
 					window.addEventListener("click", this.closeOnDocumentClick)
 				}
+				window.addEventListener("keydown", this.closeOnEscape)
 
 				this.$el.style.zIndex = this.zIndex
 				document.body.classList.add("modal-open")
+
+				if (this.$refs.container) this.$refs.container.focus()
 			})
 		},
 		beforeDestroy () {
 			window.removeEventListener("click", this.closeOnDocumentClick)
+			window.removeEventListener("keydown", this.closeOnEscape)
+
+			// Parent may remove the modal (v-if) without calling close().
+			document.body.classList.remove("modal-open")
+			if (this.previousFocus && this.previousFocus.focus) this.previousFocus.focus()
 		},
 		methods: {
 			closeOnDocumentClick (event) {
 				// If clicked in modal wrapper than close the popup
 				if (event.target === this.$el || event.target === this.$el.querySelector(".modal-wrapper")) {
+					this.close()
+				}
+			},
+			closeOnEscape (event) {
+				if (event.key === "Escape" || event.keyCode === 27) {
+					event.preventDefault()
+					event.stopPropagation()
 					this.close()
 				}
 			},
@@ -101,6 +111,10 @@
 	padding: 25px;
 	position: relative;
 	box-shadow: 0 2px 8px 0 rgba($color-solid-black, 0.2);
+
+	&:focus {
+		outline: 0;
+	}
 }
 
 .modal-header {

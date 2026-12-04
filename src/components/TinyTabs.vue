@@ -8,9 +8,6 @@
 import tinytabs from '@htoniv/tiny-tabs'
 export default {
     name: 'su-tiny-tabs',
-    components: {
-      tinytabs
-    },
     props: {
         id: {
             type: String,
@@ -54,7 +51,7 @@ export default {
     },
     mounted() {
         let self = this
-        tinytabs(document.querySelector("#"+this.id), {
+        tinytabs(this.$el, {
             anchor: this.anchor,
             hideTitle: this.hideTitle,
             closable: this.closable,

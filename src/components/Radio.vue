@@ -1,11 +1,14 @@
 <template>
 	<div :class="classes" :title="title">
-		<input :checked="isChecked" :id="id" v-bind="$props" class="su-radio" type="radio" @change="handleInput" :aria-label="ariaLabel" :role="role">
-		<label :for="id" class="su-radio-label">{{ currentLabel }}</label>
+		<input :checked="isChecked" :id="id" :name="name" :tabindex="tabindex" :value="value" :disabled="disabled" :autofocus="autofocus"
+			class="su-radio" type="radio" @change="handleInput" :aria-label="ariaLabel" :role="role">
+		<label :for="id" class="su-radio-label">{{ label }}</label>
 	</div>
 </template>
 
 <script>
+	import { uniqueId } from "../utils"
+
 	export default {
 		name: "SuRadio",
 		componentName: "SuRadio",
@@ -22,32 +25,14 @@
 				type: String,
 				default: ""
 			},
-			ariaLabel: {
-				type: String,
-				default: ""
-			},
-			role: {
-				type: String,
-				default: ""
-			}
+			// Undefined by default so that empty attributes are not rendered.
+			ariaLabel: String,
+			role: String
 		},
 		data () {
 			return {
-				currentLabel: this.label,
-				id: "radio-0",
-				attrs: {},
+				id: uniqueId("radio"),
 				isChecked: this.checked
-			}
-		},
-		mounted () {
-			// Vue gives every component a unique id, _uid.
-			this.id = "radio-" + this._uid
-		},
-		watch: {
-			label (newVal, oldVal) {
-				if (oldVal !== newVal) {
-					this.currentLabel = newVal
-				}
 			}
 		},
 		computed: {
@@ -56,11 +41,21 @@
 					"su-radio-wrap": true,
 					"disabled": this.disabled
 				}
+			},
+			// Closest su-radio-group ancestor, so radios can be wrapped in other elements/components.
+			radioGroup () {
+				let parent = this.$parent
+				while (parent && parent.$options.componentName !== "SuRadioGroup") {
+					parent = parent.$parent
+				}
+				return parent
 			}
 		},
 		methods: {
 			handleInput (event) {
-				this.$parent.setValue(event.target.value, event)
+				if (this.radioGroup) {
+					this.radioGroup.setValue(event.target.value, event)
+				}
 			},
 			setChecked (status) {
 				this.isChecked = status

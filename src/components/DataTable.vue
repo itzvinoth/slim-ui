@@ -1,5 +1,5 @@
 <template>
-	<div v-if="data" class="data-table" tabindex="1">
+	<div v-if="data" class="data-table" tabindex="0">
 		<div class="toolbar-header" v-if="toolbarHeader">
 			<!-- Toolbar Header -->
 			<h3>{{ toolbarHeaderText }}</h3>
@@ -19,7 +19,8 @@
 			<span class="download">
 				<span class="download-csv link" v-if="downloadCsv" @click="doCSVDownload">
 					Download
-					<a ref="csvDownloadLink" class="hide download-link" href="#"></a>
+					<!-- .stop so that the programmatic click doesn't bubble back to the span -->
+					<a ref="csvDownloadLink" class="hide download-link" href="#" @click.stop></a>
 				</span>
 			</span>
 
@@ -34,16 +35,17 @@
 					<th v-if="select && uid" class="select">
 						<!-- <su-checkbox v-if="selectAll !== 'hide'" :indeterminate="isSelectAllIndeterminate"
 							:disabled="selectAll === 'disable'" @input="handleSelectAll"></su-checkbox> -->
-						<div :class="['su-checkbox-group', { 'indeterminate': this.isSelectAllIndeterminate }]">
-							<input id="selectall" class="su-checkbox" type="checkbox" v-if="selectAll !== 'hide'"
+						<div :class="['su-checkbox-group', { 'indeterminate': isSelectAllIndeterminate }]">
+							<input :id="id + '-selectall'" class="su-checkbox" type="checkbox" v-if="selectAll !== 'hide'" aria-label="Select all rows"
 								:disabled="selectAll === 'disable'" v-model="selectAllValue" @input="handleSelectAll">
-							<label for="selectall" class="su-checkbox-label">
+							<label :for="id + '-selectall'" class="su-checkbox-label">
 								<span class="su-checkbox-box"><span class="su-checkbox-tick"></span></span>
 							</label>
 						</div>
 					</th>
 					<!-- v-on is used here to bind only if conditions satisfy to avoid extra event binding -->
 					<th v-for="(header, index) in tableHeaders" :key="index" :class="[header.class, header._style, { 'sortable': sort && header.sort, 'table-border': tableBorder && header.tableBorder }]"
+						:aria-sort="sort && header.sort ? ariaSort(header) : null"
 						v-on="sort && header.sort ? { click: () => doSort(header) } : {}">
 						<span v-tooltip="header.description" :title="header.description">
 							{{ header.label || header.field }}
@@ -63,8 +65,9 @@
 					<td v-if="select && uid" class="select" @click.stop="() => {}">
 						<!-- <su-checkbox v-model="selectedUIDs[row[uid]]"></su-checkbox> -->
 						<div class="su-checkbox-group">
-							<input :id="row[uid]" class="su-checkbox" type="checkbox" :disabled="row.disableSelect" v-model="selectedUIDs[row[uid]]" @change="handleSelectRow">
-							<label :for="row[uid]" class="su-checkbox-label">
+							<input :id="id + '-row-' + row[uid]" class="su-checkbox" type="checkbox" :disabled="row.disableSelect" aria-label="Select row"
+								v-model="selectedUIDs[row[uid]]" @change="handleSelectRow">
+							<label :for="id + '-row-' + row[uid]" class="su-checkbox-label">
 								<span class="su-checkbox-box"><span class="su-checkbox-tick"></span></span>
 							</label>
 						</div>
@@ -87,22 +90,26 @@
 				<slot name="footer"></slot>
 			</tfoot>
 		</table>
-		<ul>
+		<ul v-if="pagination">
 			<li v-if="prevText" @click.stop="goToPrev">{{prevText}}</li>
-			<li v-for="(page, index) in pages" :key="index" @click.stop="selectPage(index)" :class="(index === currentPageIndex - 1) ? 'selected' : 'unselected'">{{ page }}</li>
+			<li v-for="(page, index) in pages" :key="index" @click.stop="selectPage(index)" :class="(index === currentPageIndex - 1) ? 'selected' : 'unselected'"
+				:aria-current="(index === currentPageIndex - 1) ? 'page' : null">{{ page }}</li>
 			<li v-if="nextText" @click.stop="goToNext">{{nextText}}</li>
 		</ul>
 	</div>
 </template>
 
 <script>
+import Input from "./Input.vue"
+import { uniqueId } from "../utils"
+
 // Data should be list of objects
 // Headers are defined seperately with headername and config like
 // [{
 //	class: [],
 //  label: '',
 //  field: '',
-//  downloadField: '',
+//  downloadField: '', (supports nested paths like 'a.b.c')
 //  excludeDownload: ''
 //  downloadLabel: ''
 //  sortMethod: func
@@ -135,7 +142,26 @@ function deepClone(d) {
 	return JSON.parse(JSON.stringify(d))
 }
 
+// Get a nested value from an object by a dotted path, eg: "user.address.city".
+function getPath(obj, path) {
+	return path.split(".").reduce((o, key) => (o == null ? undefined : o[key]), obj)
+}
+
+// Escape a CSV cell. Values are quoted when needed, and cells that a spreadsheet
+// would evaluate as a formula (=, +, -, @) are prefixed with ' (CSV injection).
+function csvCell(value) {
+	let v = value === undefined || value === null ? "" : String(value)
+	// Plain numbers (eg: -12.5) are left as is.
+	if (/^[=+\-@\t\r]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v)) v = "'" + v
+	if (/[",\r\n]/.test(v)) v = '"' + v.replace(/"/g, '""') + '"'
+	return v
+}
+
 export default {
+	name: "su-data-table",
+	components: {
+		"su-input": Input
+	},
 	props: {
 		perPage: Number,
 		currentPage: Number,
@@ -146,7 +172,7 @@ export default {
 		data: {
 			required: true,
 			type: Array,
-			default: []
+			default: () => []
 		},
 
 		// Header config
@@ -180,7 +206,7 @@ export default {
 		},
 
 		// Download (If String then taken as a download file name)
-		downloadCsv: String || Boolean,
+		downloadCsv: [Boolean, String],
 
 		// Sort (If String then taken as a default sort field with default sort order)
 		sort: Boolean,
@@ -252,17 +278,16 @@ export default {
 			focusedRow: null,
 
 			// pagination
-			pages: 0,
-			currentPageIndex: this.currentPage
+			currentPageIndex: this.currentPage || 1
 		}
 	},
 	created () {
-		if (this.pagination) {
-			let perPage = (this.perPage < 1) ? 1 : this.perPage
-			this.pages = Math.round(this.data.length / perPage)
-		}
-		// Set data fields
-		this.tableHeaders = deepClone(this.headers)
+		// Unique prefix for element ids within this table (non reactive).
+		this.id = uniqueId("data-table")
+
+		// Set data fields. Headers are copied shallowly (not JSON cloned) so that
+		// functions like sortMethod are preserved.
+		this.tableHeaders = (this.headers || []).map((h) => ({ ...h }))
 		this.setData(this.data, this.currentLimit)
 
 		// Non reactive vars goes here
@@ -291,7 +316,6 @@ export default {
 			})
 		}
 	},
-	activated () {},
 	deactivated () {
 		// Hack to call select all with empty rows on destroy
 		if (this.select) {
@@ -309,16 +333,18 @@ export default {
 		}
 	},
 	computed: {
+		pageSize () {
+			return (!this.perPage || this.perPage < 1) ? 1 : this.perPage
+		},
+		pages () {
+			if (!this.pagination) return 0
+			return Math.ceil(this.tableData.length / this.pageSize)
+		},
 		limitTableData () {
 			// pagination
 			if (this.pagination) {
-				let startValue = ((this.currentPageIndex - 1) * this.perPage)
-				let endValue = ((this.currentPageIndex) * this.perPage) - 1
-				return this.tableData.filter((item, index) => {
-					if (startValue <= index && endValue >= index) {
-						return item
-					}
-				})
+				let start = (this.currentPageIndex - 1) * this.pageSize
+				return this.tableData.slice(start, start + this.pageSize)
 			} else {
 				return this.tableData
 			}
@@ -362,11 +388,11 @@ export default {
 
 			this.selectedUIDs = selected
 			this.$nextTick(() => this.emitSelectedEvent())
-		},
-		// On click outside table
-		onClickOutside () {
-			// Reset current focused row
-			this.focusedRow = null
+
+			// Keep the current page within range when data shrinks.
+			if (this.pagination && this.currentPageIndex > Math.max(this.pages, 1)) {
+				this.currentPageIndex = Math.max(this.pages, 1)
+			}
 		},
 		// ## Search
 		// Do things on search blur
@@ -397,7 +423,7 @@ export default {
 
 				if (this.currentSearchTerm.length > 0) {
 					for (let field of this.searchableFields) {
-						let term = row[field].toString().toUpperCase()
+						let term = (row[field] === undefined || row[field] === null) ? "" : row[field].toString().toUpperCase()
 
 						// Check if search term is found in given field
 						if (term && term.indexOf(this.currentSearchTerm.toUpperCase()) !== -1) {
@@ -431,8 +457,8 @@ export default {
 
 			this.tableData.sort((a, b) => {
 				// Sort data by the custom sortData function given in column or default column get
-				let fieldA = header.sortMethod && header.sortMethod(a) || a[header.field]
-				let fieldB = header.sortMethod && header.sortMethod(b) || b[header.field]
+				let fieldA = header.sortMethod ? header.sortMethod(a) : a[header.field]
+				let fieldB = header.sortMethod ? header.sortMethod(b) : b[header.field]
 
 				if (header._sortOrder === "asc") {
 					if (fieldA < fieldB) return -1
@@ -459,8 +485,12 @@ export default {
 
 			this.currentSortedHeader = header
 		},
+		ariaSort (header) {
+			if (!header._sortOrder) return "none"
+			return header._sortOrder === "asc" ? "ascending" : "descending"
+		},
 
-				// ## Download options
+		// ## Download options
 		doCSVDownload () {
 			let data = []
 
@@ -482,7 +512,7 @@ export default {
 					if (header.excludeDownload === true) continue
 
 					// If custom field is given for download specific then honor it else use default field
-					let value = (header.downloadField && descendantGetterSetter(row, header.downloadField)) || row[header.field]
+					let value = (header.downloadField && getPath(row, header.downloadField)) || row[header.field]
 
 					if (value === undefined) value = ""
 					fields.push(value)
@@ -490,25 +520,20 @@ export default {
 				data.push(fields)
 			}
 
-			// Concantanete all rows
-			let csvContent = "data:text/csv;charset=utf-8,"
-			data.forEach(function (dataArray, index) {
-				let dataString = dataArray.join(",")
-				csvContent += index < data.length ? dataString + "\n" : dataString
-			})
+			// Concatenate all rows
+			let csvContent = data.map((row) => row.map(csvCell).join(",")).join("\n")
 
-			let encodedUri = encodeURI(csvContent)
+			// downloadCsv can be a file name or just `true`
+			let downloadFileName = (typeof this.downloadCsv === "string" && this.downloadCsv) || "download.csv"
 
-			// Create dummy anchor tag
-			let downloadFileName = this.downloadCsv || "download.csv"
+			// Use a Blob URL instead of a data URI so that characters like # are not lost
+			let url = URL.createObjectURL(new Blob([csvContent], { type: "text/csv;charset=utf-8" }))
+			let link = this.$refs.csvDownloadLink
+			link.setAttribute("href", url)
+			link.setAttribute("download", downloadFileName)
+			link.click()
 
-			// Set encoded uri to link attribute
-			this.$refs.csvDownloadLink.setAttribute("href", encodedUri)
-			this.$refs.csvDownloadLink.setAttribute("download", downloadFileName)
-
-			// Self click to download
-			document.body.appendChild(this.$refs.csvDownloadLink)
-			this.$refs.csvDownloadLink.click()
+			setTimeout(() => URL.revokeObjectURL(url), 0)
 		},
 
 		// Select
@@ -569,8 +594,16 @@ export default {
 		},
 		handleKeyDown (e) {
 			if (this.focusedRow === null) return
-			e.preventDefault()
-			e.stopPropagation()
+
+			// Don't hijack typing in inputs inside the table (eg: search)
+			let tag = e.target && e.target.tagName && e.target.tagName.toLowerCase()
+			if (tag === "input" || tag === "textarea" || tag === "select") return
+
+			// Only stop the keys handled here, so that Tab etc. keep working
+			if ([13, 32, 38, 40].indexOf(e.keyCode) !== -1) {
+				e.preventDefault()
+				e.stopPropagation()
+			}
 
 			// On space or enter select current focused row
 			if (this.select && (e.keyCode === 13 || e.keyCode === 32)) {

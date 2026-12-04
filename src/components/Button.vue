@@ -1,13 +1,18 @@
 <template>
-	<button :disabled="isDisabled" :type="type" :title="title" :aria-label="ariaLabel" :role="role">
-		<slot v-if="!isProcessing"></slot>
-		<su-loader v-if="isProcessing" :size="12"></su-loader>
+	<button :disabled="disabled" :type="type" :title="title" :aria-label="ariaLabel" :role="role" :aria-busy="processing ? 'true' : null">
+		<slot v-if="!processing"></slot>
+		<su-loader v-if="processing" :size="12"></su-loader>
 	</button>
 </template>
 
 <script>
+	import Loader from "./Loader.vue"
+
 	export default {
 		name: 'su-button',
+		components: {
+			"su-loader": Loader
+		},
 		props: {
 			disabled: Boolean,
 			processing: Boolean,
@@ -17,28 +22,9 @@
 				type: String,
 				default: "button"
 			},
-			ariaLabel: {
-				type: String,
-				default: ""
-			},
-			role: {
-				type: String,
-				default: ""
-			}
-		},
-		data () {
-			return {
-				isProcessing: this.processing,
-				isDisabled: this.disabled
-			}
-		},
-		watch: {
-			processing (newVal, oldVal) {
-				this.isProcessing = newVal
-			},
-			disabled (newVal, oldVal) {
-				this.isDisabled = newVal
-			}
+			// Undefined by default so that empty attributes are not rendered.
+			ariaLabel: String,
+			role: String
 		}
 	}
 </script>

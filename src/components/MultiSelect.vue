@@ -2,22 +2,26 @@
   <div :style="containerStyle" class="multiselect">
     <div class="multiselect__select" @click="keyCapture">
       <ul class="multiselect__tags">
-        <li class="multiselect__tag labels" v-for="data in selectedValues" :key="data.label">
-          {{ data.label }}
-          <span class="close" @click="clearItem(data)">&times;</span>
+        <li class="multiselect__tag labels" v-for="data in selectedValues" :key="data[trackBy]">
+          {{ data[label] }}
+          <span class="close" role="button" :aria-label="'Remove ' + data[label]" @click="clearItem(data)">&times;</span>
         </li>
         <li class="multiselect__tag">
-          <input type="text" class="search" ref="listsearch" :placeholder="placeholder" v-model="search" @focus="onFocus" @keydown="keyMonitor" />
+          <input type="text" class="search" ref="listsearch" :placeholder="placeholder" v-model="search" @focus="onFocus" @keydown="keyMonitor"
+            role="combobox" :aria-expanded="showLabels ? 'true' : 'false'" :aria-label="placeholder" />
         </li>
       </ul>
     </div>
-    <ul v-show="showLabels" class="multiselect__content" id="labels" :style="labelStyle">
-      <li class="multiselect__content--elem" v-for="(data, index) in filteredOptions" :key="data.name" :class="{navcolor: data.navigate, selected: data.selected}" @click="onLabelClick(data, index)"> {{ data.label }} </li>
+    <ul v-show="showLabels" class="multiselect__content" role="listbox" aria-multiselectable="true" :style="labelStyle">
+      <li class="multiselect__content--elem" v-for="data in filteredOptions" :key="data[trackBy]" :class="{selected: isSelected(data)}"
+        role="option" :aria-selected="isSelected(data) ? 'true' : 'false'" @click="onLabelClick(data)"> {{ data[label] }} </li>
     </ul>
   </div>
 </template>
 
 <script>
+// Note: selectedValues is updated in place (items are pushed/removed),
+// so the parent's array always reflects the current selection.
 export default {
   name: 'multi-select',
   data() {
@@ -28,7 +32,7 @@ export default {
   },
   props: {
     options: {
-      type: [Object, Array],
+      type: Array,
       required: true
     },
     trackBy: {
@@ -44,30 +48,19 @@ export default {
       required: false
     },
     selectedValues: {
-      type: [Object, Array],
-      required: false
+      type: Array,
+      required: false,
+      default: () => []
     },
     placeholder: {
       type: String,
       required: false
     }
   },
-  // if any values list of objects present in selected values, then those values are selected..
-  beforeMount() {
-    this.options.map((item, index) => {
-      item.navigate = false
-      item.itemId = index + 1
-      if (this.selectedValues.map(val => val.name).indexOf(item.name) > -1) {
-        item.selected = true
-      } else {
-        item.selected = false
-      }
-    })
-  },
   mounted() {
     window.addEventListener("click", this.onSelectContainer)
   },
-  destroyed() {
+  beforeDestroy() {
     window.removeEventListener("click", this.onSelectContainer)
   },
   methods: {
@@ -77,11 +70,10 @@ export default {
     },
     // on click of the multi select element we need to show the dropdown, or hide it..
     onSelectContainer(event) {
-      if (document.querySelector('.multiselect').contains(event.target)) {
-        this.showLabels = true
-      } else {
-        this.showLabels = false
-      }
+      this.showLabels = this.$el.contains(event.target)
+    },
+    isSelected(item) {
+      return this.selectedKeys.indexOf(item[this.trackBy]) > -1
     },
     // push new item to the array list
     addItem(array, item) {
@@ -93,26 +85,19 @@ export default {
     },
     // remove item from the array list
     removeItem(array, item) {
-      array.splice(array.map(val => val[this.trackBy]).indexOf(item[this.trackBy]), 1)
+      let index = array.map(val => val[this.trackBy]).indexOf(item[this.trackBy])
+      if (index > -1) array.splice(index, 1)
     },
     // Deselects or removes the element from the multi-select div when clicking the close button...
     clearItem(selectedItem) {
-      this.filteredOptions.map((item) => {
-				if (item[this.trackBy].indexOf(selectedItem[this.trackBy]) > -1) {
-          this.removeItem(this.selectedValues, selectedItem)
-					item.selected = !item.selected
-				}
-			})
+      this.removeItem(this.selectedValues, selectedItem)
     },
     keyMonitor(event) {
-      /* eslint-disable no-console */
+      // Backspace on an empty search removes the last selected item.
       let valLength = this.selectedValues.length
-      if (valLength > 0 && event.keyCode == 8) {
+      if (valLength > 0 && event.keyCode === 8 && this.search === '') {
         this.clearItem(this.selectedValues[valLength - 1])
       }
-      this.$nextTick(() => {
-        this.search = event.target.value
-      })
     },
     // on select of the multi select container it needs to focus on the input field..
     keyCapture() {
@@ -120,24 +105,24 @@ export default {
         this.$refs.listsearch.focus()
       })
     },
-    // Selects or append the elements to the multi-select div when clicking on the list elements...
+    // Selects or removes the element when clicking on the list elements...
     onLabelClick(data) {
-      data.selected = !data.selected
       this.search = ''
-      this.filteredOptions.map(item => {
-        if (item[this.trackBy].toLowerCase().indexOf(data[this.trackBy].toLowerCase()) > -1 && item.selected == true) {
-          this.addItem(this.selectedValues, item)
-        } else if (item[this.trackBy].toLowerCase().indexOf(data[this.trackBy].toLowerCase()) > -1 && item.selected == false) {
-          this.removeItem(this.selectedValues, data)
-        }
-      })
+      if (this.isSelected(data)) {
+        this.removeItem(this.selectedValues, data)
+      } else {
+        this.addItem(this.selectedValues, data)
+      }
     }
   },
   computed: {
+    selectedKeys() {
+      return this.selectedValues.map(val => val[this.trackBy])
+    },
     // Filter Lists based upon search
     filteredOptions() {
       return this.options.filter(item => {
-        return item[this.label].toLowerCase().indexOf(this.search.toLowerCase()) > -1
+        return String(item[this.label]).toLowerCase().indexOf(this.search.toLowerCase()) > -1
       })
     },
     // Conditional style rendering

@@ -1,5 +1,5 @@
 <template>
-	<div class="su-radio-group">
+	<div class="su-radio-group" role="radiogroup">
 		<slot></slot>
 	</div>
 </template>
@@ -25,12 +25,23 @@ export default {
 		setValue (value, event) {
 			this.$emit("input", value)
 		},
+		// Find all su-radio descendants (not just direct children).
+		radios (vm = this) {
+			let found = []
+			for (let child of vm.$children) {
+				if (child.$options.componentName === "SuRadio") {
+					found.push(child)
+				} else {
+					found = found.concat(this.radios(child))
+				}
+			}
+			return found
+		},
 		initChecked () {
 			this.$nextTick(() => {
-				this.$children.forEach((child) => {
-					if (this.value !== "") {
-						child.setChecked(this.value === child.value)
-					}
+				if (this.value === "") return
+				this.radios().forEach((radio) => {
+					radio.setChecked(this.value === radio.value)
 				})
 			})
 		}

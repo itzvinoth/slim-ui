@@ -2,16 +2,19 @@
 	<div class="su-switch-group">
 		<span v-if="stateOffLabel" class="su-switch-label su-switch-state-off">{{ stateOffLabel }}</span>
 
-		<input :checked="isChecked" :id="id" v-bind="$props" @change="handleInput"
-			:value="currentValue" class="su-switch" type="checkbox" :aria-label="ariaLabel" :role="role">
+		<input :checked="isChecked" :id="id" :name="name" :tabindex="tabindex" :disabled="disabled" :autofocus="autofocus" :title="title"
+			@change="handleInput" :value="currentValue" class="su-switch" type="checkbox" :role="role || 'switch'" :aria-checked="isChecked ? 'true' : 'false'"
+			:aria-label="ariaLabel">
 
-		<label :for="id" class="su-switch-control">{{ currentLabel }}</label>
+		<label :for="id" class="su-switch-control">{{ label }}</label>
 
 		<span v-if="stateOnLabel" class="su-switch-label su-switch-state-on">{{ stateOnLabel }}</span>
 	</div>
 </template>
 
 <script>
+	import { uniqueId } from "../utils"
+
 	export default {
 		name: "su-switch",
 		componentName: "suSwitch",
@@ -22,9 +25,9 @@
 			autofocus: Boolean,
 			title: String,
 
-			value: String || Boolean,
-			stateOn: String || Boolean,
-			stateOff: String || Boolean,
+			value: [String, Boolean],
+			stateOn: [String, Boolean],
+			stateOff: [String, Boolean],
 			stateOnLabel: String,
 			stateOffLabel: String,
 
@@ -32,30 +35,17 @@
 				type: String,
 				default: ""
 			},
-			ariaLabel: {
-				type: String,
-				default: ""
-			},
-			role: {
-				type: String,
-				default: ""
-			}
+			// Undefined by default so that empty attributes are not rendered.
+			ariaLabel: String,
+			// Defaults to "switch" when not given.
+			role: String
 		},
 		data () {
 			return {
+				id: uniqueId("switch"),
 				currentValue: this.value,
-				isChecked: (this.value === this.stateOn),
-				currentLabel: this.label,
-				id: "switch-0",
-				attrs: {}
+				isChecked: (this.value === this.stateOn)
 			}
-		},
-		mounted () {
-			// Vue gives every component a unique id, _uid.
-			this.id = "switch-" + this._uid
-
-			// 'on' or checked state. Switch toggled to the right.
-			this.isChecked = (this.value === this.stateOn)
 		},
 		watch: {
 			value (val) {
