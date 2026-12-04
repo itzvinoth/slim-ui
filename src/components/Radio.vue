@@ -7,61 +7,61 @@
 </template>
 
 <script>
-	import { uniqueId } from "../utils"
+import { uniqueId } from "../utils"
 
-	export default {
-		name: "SuRadio",
-		componentName: "SuRadio",
-		props: {
-			name: String,
-			tabindex: Number,
-			value: String,
-			disabled: Boolean,
-			autofocus: Boolean,
-			title: String,
-			checked: Boolean,
+export default {
+	name: "SuRadio",
+	componentName: "SuRadio",
+	props: {
+		name: String,
+		tabindex: Number,
+		value: String,
+		disabled: Boolean,
+		autofocus: Boolean,
+		title: String,
+		checked: Boolean,
 
-			label: {
-				type: String,
-				default: ""
-			},
-			// Undefined by default so that empty attributes are not rendered.
-			ariaLabel: String,
-			role: String
+		label: {
+			type: String,
+			default: ""
 		},
-		data () {
+		// Undefined by default so that empty attributes are not rendered.
+		ariaLabel: String,
+		role: String
+	},
+	data () {
+		return {
+			id: uniqueId("radio"),
+			isChecked: this.checked
+		}
+	},
+	computed: {
+		classes () {
 			return {
-				id: uniqueId("radio"),
-				isChecked: this.checked
+				"su-radio-wrap": true,
+				"disabled": this.disabled
 			}
 		},
-		computed: {
-			classes () {
-				return {
-					"su-radio-wrap": true,
-					"disabled": this.disabled
-				}
-			},
-			// Closest su-radio-group ancestor, so radios can be wrapped in other elements/components.
-			radioGroup () {
-				let parent = this.$parent
-				while (parent && parent.$options.componentName !== "SuRadioGroup") {
-					parent = parent.$parent
-				}
-				return parent
+		// Closest su-radio-group ancestor, so radios can be wrapped in other elements/components.
+		radioGroup () {
+			let parent = this.$parent
+			while (parent && parent.$options.componentName !== "SuRadioGroup") {
+				parent = parent.$parent
+			}
+			return parent
+		}
+	},
+	methods: {
+		handleInput (event) {
+			if (this.radioGroup) {
+				this.radioGroup.setValue(event.target.value, event)
 			}
 		},
-		methods: {
-			handleInput (event) {
-				if (this.radioGroup) {
-					this.radioGroup.setValue(event.target.value, event)
-				}
-			},
-			setChecked (status) {
-				this.isChecked = status
-			}
+		setChecked (status) {
+			this.isChecked = status
 		}
 	}
+}
 </script>
 
 <style lang="scss" scoped>
@@ -120,7 +120,7 @@ $color-default: $color-dusty-grey;
 
 	.su-radio:focus + .su-radio-label {
 		outline: none;
-	 	border-bottom: 1px solid $color-focused;
+		border-bottom: 1px solid $color-focused;
 	}
 
 	.disabled .su-radio-label {

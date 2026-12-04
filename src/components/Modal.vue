@@ -22,62 +22,62 @@
 
 <script>
 
-	export default {
-		name: "su-modal",
-		props: {
-			closeOnClick: {
-				type: Boolean,
-				default: true
-			},
-			zIndex: {
-				type: Number,
-				default: 15
+export default {
+	name: "su-modal",
+	props: {
+		closeOnClick: {
+			type: Boolean,
+			default: true
+		},
+		zIndex: {
+			type: Number,
+			default: 15
+		}
+	},
+	mounted () {
+		// Element that had focus before the modal opened, restored on close.
+		this.previousFocus = document.activeElement
+
+		this.$nextTick(() => {
+			if (this.closeOnClick) {
+				window.addEventListener("click", this.closeOnDocumentClick)
+			}
+			window.addEventListener("keydown", this.closeOnEscape)
+
+			this.$el.style.zIndex = this.zIndex
+			document.body.classList.add("modal-open")
+
+			if (this.$refs.container) this.$refs.container.focus()
+		})
+	},
+	beforeDestroy () {
+		window.removeEventListener("click", this.closeOnDocumentClick)
+		window.removeEventListener("keydown", this.closeOnEscape)
+
+		// Parent may remove the modal (v-if) without calling close().
+		document.body.classList.remove("modal-open")
+		if (this.previousFocus && this.previousFocus.focus) this.previousFocus.focus()
+	},
+	methods: {
+		closeOnDocumentClick (event) {
+			// If clicked in modal wrapper than close the popup
+			if (event.target === this.$el || event.target === this.$el.querySelector(".modal-wrapper")) {
+				this.close()
 			}
 		},
-		mounted () {
-			// Element that had focus before the modal opened, restored on close.
-			this.previousFocus = document.activeElement
-
-			this.$nextTick(() => {
-				if (this.closeOnClick) {
-					window.addEventListener("click", this.closeOnDocumentClick)
-				}
-				window.addEventListener("keydown", this.closeOnEscape)
-
-				this.$el.style.zIndex = this.zIndex
-				document.body.classList.add("modal-open")
-
-				if (this.$refs.container) this.$refs.container.focus()
-			})
+		closeOnEscape (event) {
+			if (event.key === "Escape" || event.keyCode === 27) {
+				event.preventDefault()
+				event.stopPropagation()
+				this.close()
+			}
 		},
-		beforeDestroy () {
-			window.removeEventListener("click", this.closeOnDocumentClick)
-			window.removeEventListener("keydown", this.closeOnEscape)
-
-			// Parent may remove the modal (v-if) without calling close().
+		close () {
+			this.$emit("close")
 			document.body.classList.remove("modal-open")
-			if (this.previousFocus && this.previousFocus.focus) this.previousFocus.focus()
-		},
-		methods: {
-			closeOnDocumentClick (event) {
-				// If clicked in modal wrapper than close the popup
-				if (event.target === this.$el || event.target === this.$el.querySelector(".modal-wrapper")) {
-					this.close()
-				}
-			},
-			closeOnEscape (event) {
-				if (event.key === "Escape" || event.keyCode === 27) {
-					event.preventDefault()
-					event.stopPropagation()
-					this.close()
-				}
-			},
-			close () {
-				this.$emit("close")
-				document.body.classList.remove("modal-open")
-			}
 		}
 	}
+}
 </script>
 
 <style lang="scss" scoped>

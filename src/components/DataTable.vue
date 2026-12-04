@@ -125,31 +125,32 @@ import { uniqueId } from "../utils"
 // [x] Focus (tabbing)
 // [ ] Context menu
 
-function debounce(func, wait, immediate) {
-  var timeout
-  return function() {
-  	var context = this, args = arguments
-  	clearTimeout(timeout)
-  	timeout = setTimeout(function() {
-  		timeout = null
-  		if (!immediate) func.apply(context, args)
-  	}, wait)
-  	if (immediate && !timeout) func.apply(context, args)
-  }
+function debounce (func, wait, immediate) {
+	var timeout
+	return function () {
+		var context = this
+		var args = arguments
+		clearTimeout(timeout)
+		timeout = setTimeout(function () {
+			timeout = null
+			if (!immediate) func.apply(context, args)
+		}, wait)
+		if (immediate && !timeout) func.apply(context, args)
+	}
 }
 
-function deepClone(d) {
+function deepClone (d) {
 	return JSON.parse(JSON.stringify(d))
 }
 
 // Get a nested value from an object by a dotted path, eg: "user.address.city".
-function getPath(obj, path) {
+function getPath (obj, path) {
 	return path.split(".").reduce((o, key) => (o == null ? undefined : o[key]), obj)
 }
 
 // Escape a CSV cell. Values are quoted when needed, and cells that a spreadsheet
 // would evaluate as a formula (=, +, -, @) are prefixed with ' (CSV injection).
-function csvCell(value) {
+function csvCell (value) {
 	let v = value === undefined || value === null ? "" : String(value)
 	// Plain numbers (eg: -12.5) are left as is.
 	if (/^[=+\-@\t\r]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v)) v = "'" + v
@@ -659,7 +660,6 @@ export default {
 }
 </script>
 
-
 <style lang="scss" scoped>
 @use "../styles/common" as *;
 .data-table {
@@ -704,44 +704,44 @@ export default {
 	}
 
 	thead {
-	    tr {
-	        border-top: 1px solid #f1f1f1;
-	    }
-	    th:nth-child(1) {
-	        background: #fafafb;
-	    }
-	    th {
-	        cursor: pointer;
-	        font-size: 0.85rem;
-	        font-weight: 400;
-	        color: #9b9b9b;
-	    }
-	    th:hover {
-	        background: #fafafb;
-	    }
-	    th:hover .arrow {
-	        opacity: 1;
-	    }
-	    .arrow-show {
-	        opacity: 1;
-	        background: #fafafb;
-	    }
-	    th:nth-child(1) {
-	        // min-width: 150px;
-	        text-align: left !important;
-	        .arrow {
-	            float: right !important;
-	        }
-	    }
-	    th:nth-child(3) {
-	        background: #FFF;
-	        cursor: default;
-	    }
-	    th:nth-child(4) {
-	        padding-right: 15px !important;
-	        background: #FFF;
-	        cursor: default;
-	    }
+		tr {
+			border-top: 1px solid #f1f1f1;
+		}
+		th:nth-child(1) {
+			background: #fafafb;
+		}
+		th {
+			cursor: pointer;
+			font-size: 0.85rem;
+			font-weight: 400;
+			color: #9b9b9b;
+		}
+		th:hover {
+			background: #fafafb;
+		}
+		th:hover .arrow {
+			opacity: 1;
+		}
+		.arrow-show {
+			opacity: 1;
+			background: #fafafb;
+		}
+		th:nth-child(1) {
+			// min-width: 150px;
+			text-align: left !important;
+			.arrow {
+				float: right !important;
+			}
+		}
+		th:nth-child(3) {
+			background: #FFF;
+			cursor: default;
+		}
+		th:nth-child(4) {
+			padding-right: 15px !important;
+			background: #FFF;
+			cursor: default;
+		}
 	}
 
 	tbody {

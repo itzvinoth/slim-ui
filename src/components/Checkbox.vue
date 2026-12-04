@@ -11,62 +11,62 @@
 </template>
 
 <script>
-	import { uniqueId } from "../utils"
+import { uniqueId } from "../utils"
 
-	export default {
-		name: "su-checkbox",
-		componentName: "suCheckbox",
-		props: {
-			name: String,
-			tabindex: Number,
-			value: Boolean,
-			disabled: Boolean,
-			autofocus: Boolean,
-			title: String,
-			checked: Boolean,
-			indeterminate: Boolean,
+export default {
+	name: "su-checkbox",
+	componentName: "suCheckbox",
+	props: {
+		name: String,
+		tabindex: Number,
+		value: Boolean,
+		disabled: Boolean,
+		autofocus: Boolean,
+		title: String,
+		checked: Boolean,
+		indeterminate: Boolean,
 
-			label: {
-				type: String,
-				default: ""
-			},
-			// Undefined by default so that empty attributes are not rendered.
-			ariaLabel: String,
-			role: String
+		label: {
+			type: String,
+			default: ""
 		},
-		data () {
+		// Undefined by default so that empty attributes are not rendered.
+		ariaLabel: String,
+		role: String
+	},
+	data () {
+		return {
+			id: uniqueId("checkbox"),
+			currentValue: this.value,
+			isChecked: this.checked || this.value
+		}
+	},
+	computed: {
+		groupClass () {
 			return {
-				id: uniqueId("checkbox"),
-				currentValue: this.value,
-				isChecked: this.checked || this.value
-			}
-		},
-		computed: {
-			groupClass () {
-				return {
-					"indeterminate": this.indeterminate
-				}
-			}
-		},
-		watch: {
-			value (value) {
-				// Parent already knows the new value (it set it), so don't re-emit "input".
-				this.currentValue = value
-				this.isChecked = value
-				this.$emit("change", value)
-			}
-		},
-		methods: {
-			handleInput (event) {
-				const v = event.target.checked
-				this.isChecked = v
-				this.currentValue = v
-
-				this.$emit("input", v)
-				this.$emit("change", event)
+				"indeterminate": this.indeterminate
 			}
 		}
+	},
+	watch: {
+		value (value) {
+			// Parent already knows the new value (it set it), so don't re-emit "input".
+			this.currentValue = value
+			this.isChecked = value
+			this.$emit("change", value)
+		}
+	},
+	methods: {
+		handleInput (event) {
+			const v = event.target.checked
+			this.isChecked = v
+			this.currentValue = v
+
+			this.$emit("input", v)
+			this.$emit("change", event)
+		}
 	}
+}
 </script>
 
 <style lang="scss" scoped>

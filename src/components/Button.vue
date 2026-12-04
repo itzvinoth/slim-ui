@@ -6,27 +6,27 @@
 </template>
 
 <script>
-	import Loader from "./Loader.vue"
+import Loader from "./Loader.vue"
 
-	export default {
-		name: 'su-button',
-		components: {
-			"su-loader": Loader
+export default {
+	name: "su-button",
+	components: {
+		"su-loader": Loader
+	},
+	props: {
+		disabled: Boolean,
+		processing: Boolean,
+		title: String,
+
+		type: {
+			type: String,
+			default: "button"
 		},
-		props: {
-			disabled: Boolean,
-			processing: Boolean,
-			title: String,
-
-			type: {
-				type: String,
-				default: "button"
-			},
-			// Undefined by default so that empty attributes are not rendered.
-			ariaLabel: String,
-			role: String
-		}
+		// Undefined by default so that empty attributes are not rendered.
+		ariaLabel: String,
+		role: String
 	}
+}
 </script>
 
 <style lang="scss" scoped>
@@ -61,7 +61,6 @@ button {
 	&[disabled]:hover {
 		opacity: 1;
 	}
-
 
 	.su-loader {
 		border-color: $color-solid-white;
@@ -195,6 +194,5 @@ button {
 		color:  $color-dusty-grey;
 	}
 }
-
 
 </style>

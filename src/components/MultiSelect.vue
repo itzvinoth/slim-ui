@@ -23,121 +23,121 @@
 // Note: selectedValues is updated in place (items are pushed/removed),
 // so the parent's array always reflects the current selection.
 export default {
-  name: 'multi-select',
-  data() {
-    return {
-      showLabels: false,
-      search: ''
-    }
-  },
-  props: {
-    options: {
-      type: Array,
-      required: true
-    },
-    trackBy: {
-      type: String,
-      required: false
-    },
-    width: {
-      type: [Number, String],
-      required: false
-    },
-    label: {
-      type: String,
-      required: false
-    },
-    selectedValues: {
-      type: Array,
-      required: false,
-      default: () => []
-    },
-    placeholder: {
-      type: String,
-      required: false
-    }
-  },
-  mounted() {
-    window.addEventListener("click", this.onSelectContainer)
-  },
-  beforeDestroy() {
-    window.removeEventListener("click", this.onSelectContainer)
-  },
-  methods: {
-    // show labels list on focus of the multi select container..
-    onFocus() {
-      this.showLabels = true
-    },
-    // on click of the multi select element we need to show the dropdown, or hide it..
-    onSelectContainer(event) {
-      this.showLabels = this.$el.contains(event.target)
-    },
-    isSelected(item) {
-      return this.selectedKeys.indexOf(item[this.trackBy]) > -1
-    },
-    // push new item to the array list
-    addItem(array, item) {
-      let sValue = {
-        [this.trackBy]: item[this.trackBy],
-        [this.label]: item[this.label]
-      }
-      return array.push(sValue)
-    },
-    // remove item from the array list
-    removeItem(array, item) {
-      let index = array.map(val => val[this.trackBy]).indexOf(item[this.trackBy])
-      if (index > -1) array.splice(index, 1)
-    },
-    // Deselects or removes the element from the multi-select div when clicking the close button...
-    clearItem(selectedItem) {
-      this.removeItem(this.selectedValues, selectedItem)
-    },
-    keyMonitor(event) {
-      // Backspace on an empty search removes the last selected item.
-      let valLength = this.selectedValues.length
-      if (valLength > 0 && event.keyCode === 8 && this.search === '') {
-        this.clearItem(this.selectedValues[valLength - 1])
-      }
-    },
-    // on select of the multi select container it needs to focus on the input field..
-    keyCapture() {
-      this.$nextTick(() => {
-        this.$refs.listsearch.focus()
-      })
-    },
-    // Selects or removes the element when clicking on the list elements...
-    onLabelClick(data) {
-      this.search = ''
-      if (this.isSelected(data)) {
-        this.removeItem(this.selectedValues, data)
-      } else {
-        this.addItem(this.selectedValues, data)
-      }
-    }
-  },
-  computed: {
-    selectedKeys() {
-      return this.selectedValues.map(val => val[this.trackBy])
-    },
-    // Filter Lists based upon search
-    filteredOptions() {
-      return this.options.filter(item => {
-        return String(item[this.label]).toLowerCase().indexOf(this.search.toLowerCase()) > -1
-      })
-    },
-    // Conditional style rendering
-    containerStyle() {
-      return {
-        width: (this.width !== undefined ? this.width + 'px' : '300px')
-      }
-    },
-    labelStyle() {
-      return {
-        position: 'absolute',
-        width: (this.width !== undefined ? this.width + 'px' : '300px')
-      }
-    }
-  }
+	name: "multi-select",
+	data () {
+		return {
+			showLabels: false,
+			search: ""
+		}
+	},
+	props: {
+		options: {
+			type: Array,
+			required: true
+		},
+		trackBy: {
+			type: String,
+			required: false
+		},
+		width: {
+			type: [Number, String],
+			required: false
+		},
+		label: {
+			type: String,
+			required: false
+		},
+		selectedValues: {
+			type: Array,
+			required: false,
+			default: () => []
+		},
+		placeholder: {
+			type: String,
+			required: false
+		}
+	},
+	mounted () {
+		window.addEventListener("click", this.onSelectContainer)
+	},
+	beforeDestroy () {
+		window.removeEventListener("click", this.onSelectContainer)
+	},
+	methods: {
+		// show labels list on focus of the multi select container..
+		onFocus () {
+			this.showLabels = true
+		},
+		// on click of the multi select element we need to show the dropdown, or hide it..
+		onSelectContainer (event) {
+			this.showLabels = this.$el.contains(event.target)
+		},
+		isSelected (item) {
+			return this.selectedKeys.indexOf(item[this.trackBy]) > -1
+		},
+		// push new item to the array list
+		addItem (array, item) {
+			let sValue = {
+				[this.trackBy]: item[this.trackBy],
+				[this.label]: item[this.label]
+			}
+			return array.push(sValue)
+		},
+		// remove item from the array list
+		removeItem (array, item) {
+			let index = array.map(val => val[this.trackBy]).indexOf(item[this.trackBy])
+			if (index > -1) array.splice(index, 1)
+		},
+		// Deselects or removes the element from the multi-select div when clicking the close button...
+		clearItem (selectedItem) {
+			this.removeItem(this.selectedValues, selectedItem)
+		},
+		keyMonitor (event) {
+			// Backspace on an empty search removes the last selected item.
+			let valLength = this.selectedValues.length
+			if (valLength > 0 && event.keyCode === 8 && this.search === "") {
+				this.clearItem(this.selectedValues[valLength - 1])
+			}
+		},
+		// on select of the multi select container it needs to focus on the input field..
+		keyCapture () {
+			this.$nextTick(() => {
+				this.$refs.listsearch.focus()
+			})
+		},
+		// Selects or removes the element when clicking on the list elements...
+		onLabelClick (data) {
+			this.search = ""
+			if (this.isSelected(data)) {
+				this.removeItem(this.selectedValues, data)
+			} else {
+				this.addItem(this.selectedValues, data)
+			}
+		}
+	},
+	computed: {
+		selectedKeys () {
+			return this.selectedValues.map(val => val[this.trackBy])
+		},
+		// Filter Lists based upon search
+		filteredOptions () {
+			return this.options.filter(item => {
+				return String(item[this.label]).toLowerCase().indexOf(this.search.toLowerCase()) > -1
+			})
+		},
+		// Conditional style rendering
+		containerStyle () {
+			return {
+				width: (this.width !== undefined ? this.width + "px" : "300px")
+			}
+		},
+		labelStyle () {
+			return {
+				position: "absolute",
+				width: (this.width !== undefined ? this.width + "px" : "300px")
+			}
+		}
+	}
 }
 </script>
 

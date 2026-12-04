@@ -22,6 +22,10 @@ module.exports = {
   ],
   // add your custom rules here
   rules: {
+    // Match the existing code style: tabs and double quotes
+    'indent': ['error', 'tab'],
+    'no-tabs': 'off',
+    'quotes': ['error', 'double', { avoidEscape: true }],
     // allow async-await
     'generator-star-spacing': 'off',
     // allow debugger during development

@@ -13,56 +13,56 @@
 </template>
 
 <script>
-	import { uniqueId } from "../utils"
+import { uniqueId } from "../utils"
 
-	export default {
-		name: "su-switch",
-		componentName: "suSwitch",
-		props: {
-			name: String,
-			tabindex: Number,
-			disabled: Boolean,
-			autofocus: Boolean,
-			title: String,
+export default {
+	name: "su-switch",
+	componentName: "suSwitch",
+	props: {
+		name: String,
+		tabindex: Number,
+		disabled: Boolean,
+		autofocus: Boolean,
+		title: String,
 
-			value: [String, Boolean],
-			stateOn: [String, Boolean],
-			stateOff: [String, Boolean],
-			stateOnLabel: String,
-			stateOffLabel: String,
+		value: [String, Boolean],
+		stateOn: [String, Boolean],
+		stateOff: [String, Boolean],
+		stateOnLabel: String,
+		stateOffLabel: String,
 
-			label: {
-				type: String,
-				default: ""
-			},
-			// Undefined by default so that empty attributes are not rendered.
-			ariaLabel: String,
-			// Defaults to "switch" when not given.
-			role: String
+		label: {
+			type: String,
+			default: ""
 		},
-		data () {
-			return {
-				id: uniqueId("switch"),
-				currentValue: this.value,
-				isChecked: (this.value === this.stateOn)
-			}
-		},
-		watch: {
-			value (val) {
-				this.currentValue = val
-				this.isChecked = (val === this.stateOn)
-			}
-		},
-		methods: {
-			handleInput (event) {
-				this.isChecked = event.target.checked
-				this.currentValue = event.target.checked ? this.stateOn : this.stateOff
+		// Undefined by default so that empty attributes are not rendered.
+		ariaLabel: String,
+		// Defaults to "switch" when not given.
+		role: String
+	},
+	data () {
+		return {
+			id: uniqueId("switch"),
+			currentValue: this.value,
+			isChecked: (this.value === this.stateOn)
+		}
+	},
+	watch: {
+		value (val) {
+			this.currentValue = val
+			this.isChecked = (val === this.stateOn)
+		}
+	},
+	methods: {
+		handleInput (event) {
+			this.isChecked = event.target.checked
+			this.currentValue = event.target.checked ? this.stateOn : this.stateOff
 
-				this.$emit("input", this.currentValue)
-				this.$emit("change", event)
-			}
+			this.$emit("input", this.currentValue)
+			this.$emit("change", event)
 		}
 	}
+}
 </script>
 
 <style lang="scss" scoped>
