@@ -1,6 +1,4 @@
-var path = require('path')
-var webpack = require('webpack')
-const UglifyJsPlugin = require('uglifyjs-webpack-plugin')
+const path = require('path')
 const VueLoaderPlugin = require('vue-loader/lib/plugin')
 
 module.exports = {
@@ -17,54 +15,37 @@ module.exports = {
           // Translates CSS into CommonJS
           'css-loader',
           // Compiles Sass to CSS
-          'sass-loader',
-        ],
+          'sass-loader'
+        ]
       },
-      // use babel-loader for js files
-      { test: /\.js$/,
-        exclude: /(node_modules|bower_components)/,
-        use: 'babel-loader', options: {
-        presets: ['@babel/preset-env'],
-        plugins: ['@babel/plugin-proposal-object-rest-spread']
-      } },
+      // use babel-loader for js files (config is in .babelrc)
+      {
+        test: /\.js$/,
+        exclude: /node_modules/,
+        use: 'babel-loader'
+      },
       // use vue-loader for .vue files
       { test: /\.vue$/, use: 'vue-loader' }
     ]
   },
-  // default for pretty much every project
-  context: __dirname,
-  // specify your entry/main file
-  output: {
-    // specify your output directory...
-    path: path.resolve(__dirname, './dist/'),
-    // and filename
-    filename: '[name].js'
+  // Use the application's Vue instead of bundling a copy
+  externals: {
+    vue: {
+      root: 'Vue',
+      commonjs: 'vue',
+      commonjs2: 'vue',
+      amd: 'vue'
+    }
   },
+  context: __dirname,
+  output: {
+    path: path.resolve(__dirname, './dist/'),
+    filename: '[name].js',
+    library: 'SlimUI',
+    libraryTarget: 'umd'
+  },
+  devtool: 'source-map',
   plugins: [
-    // make sure to include the plugin!
     new VueLoaderPlugin()
-  ],
-  optimization: {
-    minimizer: [new UglifyJsPlugin()],
-  }
-}
-
-if (process.env.NODE_ENV === 'production') {
-  module.exports.devtool = '#source-map'
-  module.exports.plugins = (module.exports.plugins || []).concat([
-    new webpack.DefinePlugin({
-      'process.env': {
-        NODE_ENV: '"production"'
-      }
-    }),
-    // new webpack.optimize.UglifyJsPlugin({
-    //   sourceMap: true,
-    //   compress: {
-    //     warnings: false
-    //   }
-    // }),
-    new webpack.LoaderOptionsPlugin({
-      minimize: true
-    })
-  ])
+  ]
 }

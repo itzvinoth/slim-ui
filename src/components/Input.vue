@@ -215,7 +215,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-@import "../styles/_common.scss";
+@use "../styles/common" as *;
 .su-input-group {
 	position: relative;
 	width: 250px;

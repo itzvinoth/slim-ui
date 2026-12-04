@@ -81,7 +81,7 @@
 </script>
 
 <style lang="scss" scoped>
-@import "../styles/_common.scss";
+@use "../styles/common" as *;
 .modal-mask {
 	background: rgba($color-solid-black, 0.2);
 	top: 0;

@@ -661,7 +661,7 @@ export default {
 
 
 <style lang="scss" scoped>
-@import "../styles/_common.scss";
+@use "../styles/common" as *;
 .data-table {
 	table {
 		border-radius: 2px;

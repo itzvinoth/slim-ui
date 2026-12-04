@@ -18,15 +18,15 @@ npm install slim-ui
 yarn add slim-ui
 ```
 
-Install its peer dependencies.
+Install its peer dependencies. Components are shipped as `.vue` files with SCSS styles, so your build needs `sass` (Dart Sass) and `sass-loader`. `node-sass` is deprecated and no longer supported.
 ```bash
 # npm
-npm install --save-dev node-sass sass-loader
+npm install --save-dev sass sass-loader
 ```
 
 ```bash
 # yarn
-yarn add -D node-sass sass-loader
+yarn add -D sass sass-loader
 ```
 
 # Usage
@@ -40,7 +40,18 @@ import SlimUI from 'slim-ui'
 Vue.use(SlimUI)
 ```
 
-### Or indiviual components
+### Or only some components
+
+```vue
+import Vue from 'vue'
+import SlimUI, { Button, Input } from 'slim-ui'
+
+Vue.use(SlimUI, { components: [Button, Input] })
+```
+
+Installing the plugin (`Vue.use(SlimUI)`) also adds `this.$toast` and `this.$events`.
+
+### Or individual components
 ```vue
 import Vue from 'vue'
 import { Button } from 'slim-ui'
@@ -83,6 +94,24 @@ export default {
   }
 }
 </script>
+```
+
+### Toast
+
+```js
+this.$toast.success({ message: 'Order placed' })
+
+// Messages are rendered as text. To render HTML, opt in explicitly and
+// make sure the message never contains untrusted (user/server) input.
+this.$toast.info({ message: '<b>Market</b> is closed', html: true })
+```
+
+## Development
+
+```bash
+npm install
+npm run lint
+npm run build
 ```
 
 ## Documentation

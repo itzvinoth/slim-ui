@@ -70,7 +70,7 @@
 </script>
 
 <style lang="scss" scoped>
-@import "../styles/_common.scss";
+@use "../styles/common" as *;
 
 $color-checked: $color-pomegranate-red;
 $color-border: $color-silver-grey;

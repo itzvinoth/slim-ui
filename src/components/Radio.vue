@@ -65,7 +65,7 @@
 </script>
 
 <style lang="scss" scoped>
-@import "../styles/_common.scss";
+@use "../styles/common" as *;
 $color-background: $color-solid-white;
 $color-checked: $color-pomegranate-red;
 $color-focused: $color-mercury-grey;

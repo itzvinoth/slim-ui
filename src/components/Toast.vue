@@ -143,7 +143,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-@import "../styles/_common.scss";
+@use "../styles/common" as *;
 $color-yellow: #ffbf00;
 $color-background: $color-solid-white;
 $color-icon-background: $color-solid-grey;
